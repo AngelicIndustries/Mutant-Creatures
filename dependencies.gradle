@@ -2,7 +2,7 @@ dependencies {
     api(rfg.deobf("curse.maven:animationapi-77191:2221721")) {transitive = false} // 1.2.4
 
     // Supply a local Salamander development jar with -PsalamanderJar, e.g. a build with unpublished changes.
-    def salamanderDependency = "industries.angelic.salamander:Salamander:0.0.2:dev"
+    def salamanderDependency = "industries.angelic.salamander:Salamander:0.0.3:dev"
     if (project.hasProperty("salamanderJar")) {
         def salamanderJar = file(project.property("salamanderJar"))
         if (!salamanderJar.isFile()) {
@@ -21,20 +21,20 @@ dependencies {
     testRuntimeOnly("xyz.wagyourtail.jvmdowngrader:jvmdowngrader-java-api:2.0.1:downgraded-8")
     testRuntimeOnly("org.lwjgl.lwjgl:lwjgl:2.9.3") { transitive = false } // BufferUtils in Salamander's renderer
 
-    runtimeOnlyNonPublishable("industries.angelic.wawelauth:WawelAuth:996a655-snapshot:dev")
-    runtimeOnlyNonPublishable("com.github.GTNewHorizons:Hodgepodge:2.7.216:dev")
-    runtimeOnlyNonPublishable("com.github.GTNewHorizons:NotEnoughItems:2.8.157-GTNH:dev")
-    runtimeOnlyNonPublishable("com.github.GTNewHorizons:GTNHLib:0.11.52:dev")
-    runtimeOnlyNonPublishable("com.github.GTNewHorizons:ModularUI2:2.3.92-1.7.10:dev")
-    devOnlyNonPublishable("ganymedes01.etfuturum:Et-Futurum-Requiem:2.6.60-GTNH:dev") // the mutant husk's minions mixin
+    runtimeOnlyNonPublishable("industries.angelic.wawelauth:WawelAuth:1.0.6:dev")
+    runtimeOnlyNonPublishable("com.github.GTNewHorizons:Hodgepodge:2.8.15:dev")
+    runtimeOnlyNonPublishable("com.github.GTNewHorizons:NotEnoughItems:2.9.23-GTNH:dev")
+    runtimeOnlyNonPublishable("com.github.GTNewHorizons:GTNHLib:0.12.12:dev")
+    runtimeOnlyNonPublishable("com.github.GTNewHorizons:ModularUI2:2.4.4-1.7.10:dev")
+    devOnlyNonPublishable("ganymedes01.etfuturum:Et-Futurum-Requiem:2.7.8-GTNH:dev") // the mutant husk's minions mixin
     runtimeOnlyNonPublishable("curse.maven:archaicfix-677782:6785842")
-    runtimeOnlyNonPublishable("industries.angelic.angellib:AngelLib:1.0.0:dev")
+    runtimeOnlyNonPublishable("industries.angelic.angellib:AngelLib:1.0.4:dev")
     runtimeOnlyNonPublishable("com.falsepattern:forgelin-mc1.7.10:2.4.3-2.4.10")
     runtimeOnlyNonPublishable("com.falsepattern:falsepatternlib-mc1.7.10:1.12.2:dev")
     runtimeOnlyNonPublishable("industries.angelic.vintageresourcify:VintageResourcify:1.0.6:dev") {
         exclude group: "industries.angelic.angellib", module: "AngelLib"
     }
-    runtimeOnlyNonPublishable("industries.angelic.vrap:vrap:1.0.2:dev")
-    runtimeOnlyNonPublishable("com.github.GTNewHorizons:Angelica:2.2.29:dev")
+    runtimeOnlyNonPublishable("industries.angelic.vrap:vrap:1.0.3:dev")
+    runtimeOnlyNonPublishable("com.github.GTNewHorizons:Angelica:2.2.49:dev")
     runtimeOnlyNonPublishable(rfg.deobf("curse.maven:catalogue-vintage-1465746:8384975"))
 }

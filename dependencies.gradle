@@ -22,10 +22,10 @@ dependencies {
     testRuntimeOnly("org.lwjgl.lwjgl:lwjgl:2.9.3") { transitive = false } // BufferUtils in Salamander's renderer
 
     runtimeOnlyNonPublishable("industries.angelic.wawelauth:WawelAuth:1.0.6:dev")
-    runtimeOnlyNonPublishable("com.github.GTNewHorizons:Hodgepodge:2.8.15:dev")
-    runtimeOnlyNonPublishable("com.github.GTNewHorizons:NotEnoughItems:2.9.23-GTNH:dev")
-    runtimeOnlyNonPublishable("com.github.GTNewHorizons:GTNHLib:0.12.12:dev")
-    runtimeOnlyNonPublishable("com.github.GTNewHorizons:ModularUI2:2.4.4-1.7.10:dev")
+    runtimeOnlyNonPublishable("com.github.GTNewHorizons:Hodgepodge:2.8.21:dev")
+    runtimeOnlyNonPublishable("com.github.GTNewHorizons:NotEnoughItems:2.9.28-GTNH:dev")
+    runtimeOnlyNonPublishable("com.github.GTNewHorizons:GTNHLib:0.12.15:dev")
+    runtimeOnlyNonPublishable("com.github.GTNewHorizons:ModularUI2:2.4.6-1.7.10:dev")
     devOnlyNonPublishable("ganymedes01.etfuturum:Et-Futurum-Requiem:2.7.8-GTNH:dev") // the mutant husk's minions mixin
     runtimeOnlyNonPublishable("curse.maven:archaicfix-677782:6785842")
     runtimeOnlyNonPublishable("industries.angelic.angellib:AngelLib:1.0.4:dev")
@@ -35,6 +35,6 @@ dependencies {
         exclude group: "industries.angelic.angellib", module: "AngelLib"
     }
     runtimeOnlyNonPublishable("industries.angelic.vrap:vrap:1.0.3:dev")
-    runtimeOnlyNonPublishable("com.github.GTNewHorizons:Angelica:2.2.49:dev")
+    runtimeOnlyNonPublishable("com.github.GTNewHorizons:Angelica:2.2.51:dev")
     runtimeOnlyNonPublishable(rfg.deobf("curse.maven:catalogue-vintage-1465746:8384975"))
 }

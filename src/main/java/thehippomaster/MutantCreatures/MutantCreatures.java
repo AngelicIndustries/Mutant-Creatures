@@ -133,6 +133,7 @@ public class MutantCreatures {
    private static boolean spawnPlagueZombie;
    private static Set<String> chemicalXMobs = new HashSet<String>();
    private static boolean chemicalXMobsIsWhitelist = true;
+   private static Set<String> endersoulHandBlacklist = new HashSet<String>();
    public static final String[] fTimer;
    public static final String[] fThrower;
    public static final String[] fShowModel;
@@ -161,6 +162,7 @@ public class MutantCreatures {
       spawnFireZombie = cfg.get("general", "SpawnFireMutantZombie", true, "Spawn fire mutant zombies, in the Overworld and the Nether. Only with Special Mobs installed.").getBoolean(true);
       chemicalXMobs = new HashSet<String>(Arrays.asList(cfg.get("general", "ChemicalXMobs", new String[]{"Creeper", "Zombie", "Enderman", "SnowMan", "Skeleton", "SpecialMobs.HungryZombie", "SpecialMobs.FireZombie", "SpecialMobs.BrutishZombie", "SpecialMobs.FishingZombie", "SpecialMobs.PlagueZombie", "SpecialMobs.SpecialZombie", "SpecialMobs.SpecialCreeper", "SpecialMobs.SpecialSkeleton", "SpecialMobs.SpecialEnderman", "etfuturum.husk"}, "Mobs Chemical X can take, by entity name (such as Creeper or MoCreatures.Wyvern). It kills the mob it takes and sometimes leaves a mutant in its place, so a mob without a mutant form simply dies. Mobs with a boss health bar and mutants are never taken. A whitelist or blacklist, depending on ChemicalXMobsIsWhitelist. By default only the mobs that have a mutant form.").getStringList()));
       chemicalXMobsIsWhitelist = cfg.get("general", "ChemicalXMobsIsWhitelist", true, "Whether ChemicalXMobs lists the only mobs Chemical X takes (true) or the mobs it leaves alone (false).").getBoolean(true);
+      endersoulHandBlacklist = new HashSet<String>(Arrays.asList(cfg.get("general", "EndersoulHandBlacklist", new String[]{"minecraft:bedrock", "minecraft:obsidian", "minecraft:redstone_wire", "minecraft:tripwire", "minecraft:iron_bars", "minecraft:rail", "minecraft:detector_rail", "minecraft:golden_rail", "minecraft:powered_repeater", "minecraft:powered_comparator", "minecraft:daylight_detector", "minecraft:vine", "minecraft:wheat", "minecraft:pumpkin_stem", "minecraft:melon_stem", "minecraft:waterlily", "minecraft:carrots", "minecraft:potatoes", "minecraft:cocoa", "minecraft:piston_head"}, "Blocks the Endersoul Hand can't pick up, by registry name (such as minecraft:obsidian). Blocks with a tile entity and blocks the player can't break are never picked up, listed or not.").getStringList()));
       cfg.save();
       mcHandler = new MCHandler();
       MinecraftForge.EVENT_BUS.register(mcHandler);
@@ -331,6 +333,10 @@ public class MutantCreatures {
    public static boolean isChemicalXTarget(EntityLivingBase living) {
       String name = EntityList.getEntityString(living);
       return chemicalXMobsIsWhitelist == (name != null && chemicalXMobs.contains(name));
+   }
+
+   public static boolean isEndersoulHandBlacklisted(Block block) {
+      return endersoulHandBlacklist.contains(Block.blockRegistry.getNameForObject(block));
    }
 
    public static boolean isClient() {

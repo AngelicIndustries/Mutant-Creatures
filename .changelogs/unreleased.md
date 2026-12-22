@@ -20,3 +20,4 @@
 * Special Mobs zombies and Et Futurum husks raised by a mutant's roar act as its minions, as the mutant zombie's own do: they stay near it, take its target, ignore its ground slams and drop loot only a third of the time. Mixins into those mods add this, and it is saved with them.
 * UniMixins is now required.
 * Salamander is now required. The hungry mutant zombie is a GeckoLib model, driven by the mutant zombie's own animation code with GeckoLib clips for its own attacks.
+* The Endersoul Hand no longer picks up blocks the player can't break, blocks with a tile entity, or piston heads. That covers portals, ChromatiCraft's pylons and protected structures, and Thaumcraft's Outer Lands blocks. The other blocks it leaves alone are now a config list (`EndersoulHandBlacklist`). Thanks to @Shahelion for the report.

@@ -3,7 +3,6 @@ package thehippomaster.MutantCreatures.item;
 import com.google.common.collect.Multimap;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
-import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockContainer;
@@ -40,7 +39,6 @@ import thehippomaster.MutantCreatures.MutantCreatures;
 
 public class EndersoulHand extends Item implements IItemRenderer {
    private static final ResourceLocation texture = new ResourceLocation("MutantCreatures:textures/endersoulhand.png");
-   private static final ArrayList<Block> prohibitedBlocks = new ArrayList();
 
    public EndersoulHand() {
       this.setMaxStackSize(1);
@@ -141,21 +139,31 @@ public class EndersoulHand extends Item implements IItemRenderer {
             }
 
             Block block = world.getBlock(i, j, k);
-            if (prohibitedBlocks.contains(block)) {
-               return false;
-            }
-
-            if (block instanceof BlockContainer) {
-               return false;
-            }
-
             int data = world.getBlockMetadata(i, j, k);
+            if (!canGrab(player, world, i, j, k, block, data)) {
+               return false;
+            }
+
             world.setBlock(i, j, k, Blocks.air, 0, 3);
             world.spawnEntityInWorld(new EnderBlock(world, player, block, data));
          }
 
          return true;
       }
+   }
+
+   private static boolean canGrab(EntityPlayer player, World world, int x, int y, int z, Block block, int data) {
+      if (MutantCreatures.isEndersoulHandBlacklisted(block)) {
+         return false;
+      }
+
+      // Not every tile entity block extends BlockContainer.
+      if (block instanceof BlockContainer || block.hasTileEntity(data)) {
+         return false;
+      }
+
+      // Zero or less means this player can't break it. Some mods only protect their blocks here, not in getBlockHardness.
+      return block.getPlayerRelativeBlockHardness(player, world, x, y, z) > 0.0F;
    }
 
    public ItemStack onItemRightClick(ItemStack stack, World world, EntityPlayer player) {
@@ -256,27 +264,5 @@ public class EndersoulHand extends Item implements IItemRenderer {
 
    public void registerIcons(IIconRegister iconRegister) {
       this.itemIcon = iconRegister.registerIcon("MutantCreatures:EndersoulHand");
-   }
-
-   static {
-      prohibitedBlocks.add(Blocks.bedrock);
-      prohibitedBlocks.add(Blocks.obsidian);
-      prohibitedBlocks.add(Blocks.redstone_wire);
-      prohibitedBlocks.add(Blocks.tripwire);
-      prohibitedBlocks.add(Blocks.iron_bars);
-      prohibitedBlocks.add(Blocks.rail);
-      prohibitedBlocks.add(Blocks.detector_rail);
-      prohibitedBlocks.add(Blocks.golden_rail);
-      prohibitedBlocks.add(Blocks.powered_repeater);
-      prohibitedBlocks.add(Blocks.powered_comparator);
-      prohibitedBlocks.add(Blocks.daylight_detector);
-      prohibitedBlocks.add(Blocks.vine);
-      prohibitedBlocks.add(Blocks.wheat);
-      prohibitedBlocks.add(Blocks.pumpkin_stem);
-      prohibitedBlocks.add(Blocks.melon_stem);
-      prohibitedBlocks.add(Blocks.waterlily);
-      prohibitedBlocks.add(Blocks.carrots);
-      prohibitedBlocks.add(Blocks.potatoes);
-      prohibitedBlocks.add(Blocks.cocoa);
    }
 }

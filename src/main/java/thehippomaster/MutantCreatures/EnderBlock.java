@@ -1,6 +1,9 @@
 package thehippomaster.MutantCreatures;
 
 import cpw.mods.fml.relauncher.ReflectionHelper;
+import industries.angelic.mutantcreatures.mixins.AccessorBlock;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import net.minecraft.block.Block;
 import net.minecraft.client.Minecraft;
@@ -11,6 +14,7 @@ import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.projectile.EntityThrowable;
 import net.minecraft.init.Blocks;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.play.server.S0BPacketAnimation;
@@ -24,6 +28,7 @@ import thehippomaster.MutantCreatures.packet.PacketEHandPos;
 
 public class EnderBlock extends EntityThrowable {
    private static final double grabbedDistance = 1.6;
+   private boolean thrownByPlayer;
 
    public EnderBlock(World world) {
       super(world);
@@ -56,6 +61,7 @@ public class EnderBlock extends EntityThrowable {
       this.setBlockData(data);
       this.setGrabbed(true);
       this.setThrowerID(player);
+      this.thrownByPlayer = true;
       this.setSize(1.0F, 1.0F);
    }
 
@@ -104,8 +110,13 @@ public class EnderBlock extends EntityThrowable {
       if (this.getGrabbed()) {
          return 0.0F;
       } else {
-         return this.getThrower() != null && this.getThrower() instanceof EntityPlayer ? 0.04F : 0.01F;
+         return this.isThrownByPlayer() ? 0.04F : 0.01F;
       }
+   }
+
+   // The thrower itself is gone once they log out.
+   private boolean isThrownByPlayer() {
+      return this.thrownByPlayer || this.getThrower() instanceof EntityPlayer;
    }
 
    protected boolean canTriggerWalking() {
@@ -146,7 +157,8 @@ public class EnderBlock extends EntityThrowable {
             if (!this.worldObj.isRemote) {
                EntityPlayer player = (EntityPlayer)thrower;
                ItemStack stack = player.getCurrentEquippedItem();
-               if (stack == null || stack.getItem() != MutantCreatures.endersoulHand) {
+               boolean gone = player.isDead || player.worldObj != this.worldObj;
+               if (gone || stack == null || stack.getItem() != MutantCreatures.endersoulHand) {
                   this.setGrabbed(false);
                }
             } else if (thrower == Minecraft.getMinecraft().thePlayer && this.ticksExisted % 20 == 0) {
@@ -199,13 +211,14 @@ public class EnderBlock extends EntityThrowable {
    protected void onImpact(MovingObjectPosition mop) {
       if (!this.getGrabbed()) {
          EntityLivingBase thrower = this.getThrower();
-         if (mop.typeOfHit == MovingObjectType.BLOCK) {
-            Block block = this.worldObj.getBlock(mop.blockX, mop.blockY, mop.blockZ);
-            if (block.getCollisionBoundingBoxFromPool(this.worldObj, mop.blockX, mop.blockY, mop.blockZ) == null) {
-               return;
-            }
+         boolean hitEntity = mop.typeOfHit == MovingObjectType.ENTITY;
+         // An entity or a block without collision (a flower) can hide the wall or floor behind it, which this tick's move would end up in.
+         boolean landed = !hitEntity && this.hasCollision(mop) || this.isPathBlocked();
+         if (!hitEntity && !landed) {
+            return;
          }
 
+         DamageSource source = thrower == null ? DamageSource.causeThrownDamage(this, null) : DamageSource.causeMobDamage(thrower);
          List list = this.worldObj.getEntitiesWithinAABBExcludingEntity(this, this.boundingBox.expand((double)2.0F, (double)2.0F, (double)2.0F));
          list.remove(thrower);
 
@@ -218,59 +231,96 @@ public class EnderBlock extends EntityThrowable {
                entity.motionX = x / d * (double)0.6F;
                entity.motionY = (double)0.2F;
                entity.motionZ = z / d * (double)0.6F;
-               entity.attackEntityFrom(DamageSource.causeMobDamage(thrower), (float)(6 + this.rand.nextInt(3)));
+               entity.attackEntityFrom(source, (float)(6 + this.rand.nextInt(3)));
             }
          }
 
-         boolean hitEntity = mop.typeOfHit == MovingObjectType.ENTITY;
          if (hitEntity) {
-            mop.entityHit.attackEntityFrom(DamageSource.causeMobDamage(thrower), 4.0F);
+            mop.entityHit.attackEntityFrom(source, 4.0F);
          }
 
-         int x = MathHelper.floor_double(this.posX);
-         int y = MathHelper.floor_double(this.posY);
-         int z = MathHelper.floor_double(this.posZ);
-         int id = this.getBlockID();
-         int data = this.getBlockData();
-         boolean grief = this.worldObj.getGameRules().getGameRuleBooleanValue("mobGriefing");
-         if (thrower != null && thrower instanceof EntityPlayer) {
-            grief = true;
+         int[] pos = null;
+         if (landed && !this.worldObj.isRemote) {
+            pos = this.placeOrDrop();
          }
 
-         boolean play = true;
-         if (id >= 0) {
-            Block block = Block.getBlockById(id);
-            boolean fail = false;
-            if (block == Blocks.air) {
-               fail = true;
-            } else if (block.canPlaceBlockAt(this.worldObj, x, y, z)) {
-               if (!this.worldObj.isRemote && grief && !hitEntity) {
-                  this.worldObj.setBlock(x, y, z, block, data, 3);
-               }
-            } else if (block.canPlaceBlockAt(this.worldObj, x, y + 1, z)) {
-               if (!this.worldObj.isRemote && grief && !hitEntity) {
-                  this.worldObj.setBlock(x, y + 1, z, block, data, 3);
-               }
-
-               this.worldObj.playAuxSFX(2001, x, y + 1, z, id + (data << 12));
-               play = false;
-            }
-
-            if (!this.worldObj.isRemote && fail) {
-               ItemStack stack = new ItemStack(block, 1, data);
-               this.worldObj.spawnEntityInWorld(new EntityItem(this.worldObj, this.posX, this.posY, this.posZ, stack));
-            }
+         if (pos == null) {
+            pos = new int[]{MathHelper.floor_double(this.posX), MathHelper.floor_double(this.posY), MathHelper.floor_double(this.posZ)};
          }
 
-         if (play) {
-            this.worldObj.playAuxSFX(2001, x, y, z, id + (data << 12));
-         }
-
-         if (!hitEntity) {
+         this.worldObj.playAuxSFX(2001, pos[0], pos[1], pos[2], this.getBlockID() + (this.getBlockData() << 12));
+         if (landed) {
             this.setDead();
          }
 
       }
+   }
+
+   private boolean hasCollision(MovingObjectPosition mop) {
+      Block block = this.worldObj.getBlock(mop.blockX, mop.blockY, mop.blockZ);
+      return block.getCollisionBoundingBoxFromPool(this.worldObj, mop.blockX, mop.blockY, mop.blockZ) != null;
+   }
+
+   private boolean isPathBlocked() {
+      Vec3 start = Vec3.createVectorHelper(this.posX, this.posY, this.posZ);
+      Vec3 end = Vec3.createVectorHelper(this.posX + this.motionX, this.posY + this.motionY, this.posZ + this.motionZ);
+      // The second flag skips blocks without collision.
+      return this.worldObj.func_147447_a(start, end, false, true, false) != null;
+   }
+
+   /** Places the block, or drops it if nothing nearby takes it. Returns where it was placed, or null. */
+   private int[] placeOrDrop() {
+      // Without mobGriefing the mutant enderman throws copies of blocks it left in the world, so those just break.
+      if (!this.isThrownByPlayer() && !this.worldObj.getGameRules().getGameRuleBooleanValue("mobGriefing")) {
+         return null;
+      }
+
+      Block block = Block.getBlockById(this.getBlockID());
+      if (block == Blocks.air) {
+         return null;
+      }
+
+      int data = this.getBlockData();
+      for (int[] pos : this.getLandingSpots()) {
+         if (block.canPlaceBlockAt(this.worldObj, pos[0], pos[1], pos[2]) && this.worldObj.setBlock(pos[0], pos[1], pos[2], block, data, 3)) {
+            return pos;
+         }
+      }
+
+      ItemStack stack = ((AccessorBlock)block).mutantcreatures$createStackedBlock(data);
+      if (stack == null || stack.getItem() == null) {
+         // Some blocks, such as doors, have no item of their own.
+         Item item = block.getItemDropped(data, this.rand, 0);
+         stack = item == null ? null : new ItemStack(item, 1, block.damageDropped(data));
+      }
+
+      if (stack != null) {
+         this.worldObj.spawnEntityInWorld(new EntityItem(this.worldObj, this.posX, this.posY, this.posZ, stack));
+      }
+
+      return null;
+   }
+
+   /** The block's own position, the one above, then the rest around it, nearest first. */
+   private List<int[]> getLandingSpots() {
+      int x = MathHelper.floor_double(this.posX);
+      int y = MathHelper.floor_double(this.posY);
+      int z = MathHelper.floor_double(this.posZ);
+      List<int[]> spots = new ArrayList<int[]>();
+      for (int dx = -1; dx <= 1; ++dx) {
+         for (int dy = -1; dy <= 1; ++dy) {
+            for (int dz = -1; dz <= 1; ++dz) {
+               if (dx != 0 || dz != 0 || dy < 0) {
+                  spots.add(new int[]{x + dx, y + dy, z + dz});
+               }
+            }
+         }
+      }
+
+      spots.sort(Comparator.comparingDouble(pos -> this.getDistanceSq(pos[0] + 0.5, pos[1] + 0.5, pos[2] + 0.5)));
+      spots.add(0, new int[]{x, y, z});
+      spots.add(1, new int[]{x, y + 1, z});
+      return spots;
    }
 
    public void writeEntityToNBT(NBTTagCompound tagcompound) {
@@ -283,6 +333,8 @@ public class EnderBlock extends EntityThrowable {
       super.readEntityFromNBT(tagcompound);
       this.setBlockID(tagcompound.getShort("blockID"));
       this.setBlockData(tagcompound.getShort("blockData"));
+      // Vanilla only saves an owner's name for players.
+      this.thrownByPlayer = !tagcompound.getString("ownerName").isEmpty();
    }
 
    private void sendPositionPacket() {
